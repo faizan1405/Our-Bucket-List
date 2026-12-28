@@ -1,0 +1,61 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta name=theme-color content="#faf8f4"><title>Our Bucket List</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#faf8f4;color:#28243e;font:15px system-ui}main{max-width:920px;margin:auto;padding:24px 18px}header,nav,.row,article,footer{display:flex;align-items:center;gap:10px}header,footer{justify-content:space-between}b{font-size:18px}button,input,textarea,select{font:inherit;color:inherit;border:0;border-radius:14px;padding:12px;background:#f4f2f7;min-width:0}button{cursor:pointer;font-weight:600;background:transparent}button:hover{filter:brightness(.94);background:#ece7fc}.cta,.cta:hover{background:#6545c6;color:white}nav{margin:24px 0;gap:4px}nav button{flex:1}nav .on{background:#28243e;color:white}section,.card,article,dialog{border-radius:24px;background:white;padding:22px;border:1px solid #ece8e4}section{background:linear-gradient(110deg,#382665,#7252cb);color:white;display:flex;align-items:center;justify-content:space-between;padding:32px;position:relative;overflow:hidden}section:before{content:"✦  ·  ✧";position:absolute;right:31%;top:12%;color:#ffdea6;font-size:20px}h1{font:normal 40px Georgia;margin:10px 0}small{font-size:11px;letter-spacing:1.6px;font-weight:bold}#ring{width:134px;aspect-ratio:1;flex:none;border-radius:50%;display:grid;place-items:center}#ring b{background:#6046a6;border-radius:50%;width:84%;aspect-ratio:1;display:grid;place-items:center;font-size:27px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:16px 0}.card{text-align:left;background:#ffe4ce;color:#813919;display:grid;gap:11px}.card:last-child{background:#cef3e9;color:#145f56}.card b{font-size:22px}i{height:7px;border-radius:20px;background:#0001;display:block}i i{background:currentColor}.right{margin-left:auto}article{margin:9px 0;padding:14px;border-radius:17px}article.done{background:#e2f6ed}article.done strong{text-decoration:line-through}input[type=checkbox]{width:23px;height:23px;accent-color:#128269;flex:none}.detail{flex:1;text-align:left;overflow-wrap:anywhere;padding:5px;font-weight:400}span{display:block;font-size:13px;margin-top:5px;color:#685e78;white-space:pre-wrap}.late{color:#ad3820}h2{font-size:20px}.empty{text-align:center;padding:30px;border:1px dashed #cdc6dc;border-radius:18px}footer{margin-top:36px;flex-wrap:wrap;font-size:13px;color:#706a7c}dialog{width:min(420px,94vw);color:inherit}dialog::backdrop{background:#21154077}form,label{display:grid;gap:8px}form{gap:15px}label{font-size:14px}textarea,input,select{font-size:16px;width:100%}#filter{width:auto;font-size:14px}#del{color:#ab3030} [hidden]{display:none!important}
+@media(max-width:540px){section{padding:20px 15px}section:before{display:none}h1{font-size:29px}#ring{width:90px}#ring b{font-size:20px}.card{padding:15px;font-size:12px}.card b{font-size:17px}.grid{gap:9px}main{padding:18px 12px}nav button{padding:12px 5px;font-size:14px}section div{font-size:13px}footer{justify-content:center}}
+#rating{text-align:center}#stars{display:flex;justify-content:center;margin:18px 0}#stars button{color:#aa6a00;font-size:clamp(28px,9vw,39px);padding:6px;flex:1}#ratedName{overflow-wrap:anywhere}#stars button:hover{background:#fff0c9}.score{background:#fff4d9;color:#844e00;font-size:14px;white-space:nowrap;padding:9px}
+</style>
+<main><header><b>💜 Our Bucket List</b><button class=cta id=add>＋ Add plan</button></header><nav><button>Dashboard</button><button>Food</button><button>Travel</button></nav>
+<section><div><small id=k></small><h1 id=title></h1><div id=stats></div></div><div id=ring></div></section>
+<div class=grid id=cards></div><div class=row><h2 id=heading></h2><select id=filter class=right aria-label="Filter plans"><option>All</option><option>Pending</option><option>Completed</option></select></div><div id=list></div>
+<footer>Saved on this browser only<div><button id=save>Export backup</button><button id=load>Import backup</button><input type=file accept=".json" hidden id=file></div></footer>
+<dialog><form><div class=row><b id=mode></b><button type=button class=right id=close aria-label="Close">✕</button></div><select id=type aria-label=Category><option>Food</option><option>Travel</option></select><label id=what for=name></label><input id=name required maxlength=120 pattern=".*\S.*"><label>Planned date<input type=date id=date></label><label id=where>Restaurant / city<input id=city maxlength=120></label><label>Notes<textarea id=notes maxlength=800></textarea></label><div class=row><button type=button id=del>Delete</button><button class="cta right">Save plan</button></div></form></dialog><dialog id="rating" aria-labelledby="rateTitle"><small>PLAN COMPLETED</small><h2 id="rateTitle">How was it?</h2><strong id="ratedName"></strong><div id="stars"></div><span>Tap a star to save your rating</span><button id="later">Maybe later</button></dialog></main>
+<script>
+const $=s=>document.querySelector(s),tabs=[...document.querySelectorAll('nav button')],key='our-list-v1',dialog=$('dialog'),fields=['type','name','date','city','notes']
+let data=JSON.parse(localStorage.getItem(key)||'[]'),tab=0,editing
+const items=t=>data.filter(x=>!t||x.type===tabs[t].textContent),done=a=>a.filter(x=>x.done).length,pct=a=>Math.round(done(a)*100/(a.length||1)),today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Kolkata'})
+function go(t){tab=t;$('#filter').selectedIndex=0;render()}
+tabs.forEach((b,i)=>b.onclick=()=>go(i))
+function persist(next){try{localStorage.setItem(key,JSON.stringify(next));data=next;render();return true}catch{alert('Save failed. Please check browser storage.');render();return false}}
+function render(){
+tabs.forEach((b,i)=>b.className=i===tab?'on':'')
+let a=items(tab),p=pct(a)
+$('#k').textContent=['OUR PROGRESS','FOOD','TRAVEL'][tab];$('#title').textContent=['Better together','Dishes to try','Places to visit'][tab]
+$('#stats').textContent=done(a)+' of '+a.length+' done  ·  '+(a.length-done(a))+' left'
+$('#ring').style.background='conic-gradient(#ffdb98 '+p+'%,#ffffff30 0)';$('#ring').innerHTML='<b>'+p+'%</b>'
+$('#cards').hidden=!!tab;$('#cards').replaceChildren()
+for(let t of [1,2]){let b=document.createElement('button'),arr=items(t);b.className='card';b.innerHTML='<b>'+(t===1?'🍜 Food':'🌍 Travel')+' ↗</b>'+done(arr)+' / '+arr.length+' done · '+pct(arr)+'%<i><i style="width:'+pct(arr)+'%"></i></i>';b.onclick=()=>go(t);$('#cards').append(b)}
+$('#heading').textContent=tab?'Your list':'Coming up';$('#filter').hidden=!tab
+let f=$('#filter').selectedIndex,l=$('#list');l.replaceChildren()
+let rows=a.filter(x=>tab?(!f||x.done===(f===2)):!x.done&&x.date&&x.date>=today()).sort((x,y)=>Number(x.done)-Number(y.done)||(x.date||'z').localeCompare(y.date||'z'))
+if(!rows.length)l.innerHTML='<div class=empty>'+(tab?'No matching plans':'No upcoming plans')+'<br><button onclick="edit()">＋ '+(tab?'Add a plan':'Schedule a date')+'</button></div>'
+for(let x of rows){let r=document.createElement('article');r.innerHTML='<input type=checkbox><button class=detail><strong></strong><span></span><span></span></button><button aria-label="Edit plan">✎</button>';let c=r.firstChild;c.checked=x.done;c.setAttribute('aria-label','Complete '+x.name);c.onchange=()=>{let updated={...x,done:c.checked,rating:null};if(persist(data.map(y=>y===x?updated:y))&&updated.done)rate(updated)};r.className=x.done?'done':'';r.querySelector('strong').textContent=(x.type==='Food'?'🍜 ':'🌍 ')+x.name;let [s,n]=r.querySelectorAll('span');s.textContent=[x.date?new Date(x.date+'T12:00').toLocaleDateString('en-IN',{dateStyle:'medium'}):'No date',x.city].filter(Boolean).join(' · ');if(x.date&&x.date<today()&&!x.done)s.className='late';n.textContent=x.notes;r.querySelectorAll('button').forEach(b=>b.onclick=()=>edit(x));if(x.done){let score=document.createElement('button');score.className='score';score.textContent=validRating(x.rating)?'★ '+x.rating+'/5':'☆ Rate';score.onclick=()=>rate(x);r.append(score)}l.append(r)}
+}
+$('#filter').onchange=render
+function validRating(n){return Number.isInteger(n)&&n>=1&&n<=5}
+function rate(x){
+ const box=$('#rating'),stars=$('#stars')
+ $('#ratedName').textContent=x.name
+ stars.replaceChildren()
+ const paint=n=>Array.from(stars.children).forEach((b,i)=>b.textContent=i<n?'★':'☆')
+ for(let i=1;i<=5;i++){
+  let b=document.createElement('button')
+  b.setAttribute('aria-label',i+' out of 5')
+  b.onmouseenter=()=>paint(i)
+  b.onclick=()=>{if(persist(data.map(y=>y===x?{...y,rating:i}:y)))box.close()}
+  stars.append(b)
+ }
+ stars.onmouseleave=()=>paint(x.rating||0)
+ paint(x.rating||0)
+ $('#later').onclick=()=>box.close()
+ box.showModal()
+}
+function labels(){let food=$('#type').value==='Food';$('#what').textContent=food?'Dish':'Place';$('#where').hidden=!food}
+function edit(x){editing=x;$('#mode').textContent=x?'Edit plan':'New plan';$('#del').hidden=!x;fields.forEach(k=>$('#'+k).value=x?x[k]:k==='type'&&tab===2?'Travel':'');if(!x&&tab!==2)$('#type').value='Food';labels();dialog.showModal()}
+$('#type').onchange=labels;$('#add').onclick=()=>edit();$('#close').onclick=()=>dialog.close()
+$('form').onsubmit=e=>{e.preventDefault();let x=Object.fromEntries(fields.map(k=>[k,$('#'+k).value.trim()]));if(!x.name)return;if(x.type==='Travel')x.city='';x.done=editing?.done||false;x.rating=editing?.rating??null;if(persist(editing?data.map(y=>y===editing?x:y):[...data,x])){dialog.close();if(tab||!x.date||x.date<today())go(x.type==='Food'?1:2)}}
+$('#del').onclick=()=>{if(confirm('Delete this plan?')&&persist(data.filter(y=>y!==editing)))dialog.close()}
+$('#save').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.download='our-list-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+$('#load').onclick=()=>$('#file').click()
+$('#file').onchange=async e=>{try{let a=JSON.parse(await e.target.files[0].text());if(!Array.isArray(a)||!a.every(x=>fields.every(k=>typeof x[k]==='string')&&['Food','Travel'].includes(x.type)&&typeof x.done==='boolean'&&(x.rating==null||validRating(x.rating))&&(!x.date||!isNaN(Date.parse(x.date+'T12:00')))))throw Error();if(confirm('Replace this browser’s list with '+a.length+' plans?'))persist(a)}catch{alert('Invalid backup')}e.target.value=''}
+render()
+</script></html>
